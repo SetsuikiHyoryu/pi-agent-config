@@ -4,3 +4,4 @@ npm
 sessions
 auth.json
 models-store.json
+trust.json
