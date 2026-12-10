@@ -16,11 +16,13 @@ so only real configuration shows up in diffs. The filter is defined in
 ```sh
 git config --local filter.piSettingsState.clean \
   'jq "del(.lastChangelogVersion, .extensionChangelogVersions)"'
+git config --local filter.piSettingsState.smudge cat
 git config --local filter.piSettingsState.required true
 ```
 
-No `smudge` command is needed: without one, git passes the committed
-content through unchanged on checkout.
+`smudge cat` only passes content through, but it has to exist: with
+`required true`, checking out a branch fails with `smudge filter
+piSettingsState failed` when no smudge command is configured.
 
 `.gitattributes` binds that filter to `settings.json`. After defining or
 changing it, renormalize the index once:
