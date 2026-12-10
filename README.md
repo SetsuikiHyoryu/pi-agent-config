@@ -29,6 +29,21 @@ changing it, renormalize the index once:
 git add --renormalize settings.json
 ```
 
+### Windows
+
+Run the commands above in PowerShell or Git Bash, not `cmd.exe`:
+`cmd.exe` does not treat single quotes as quoting, so the filter value
+is stored mangled. The clean command also needs `jq` on `PATH`
+(`winget install jqlang.jq`); because of `required true`, a missing `jq`
+fails the commit instead of silently committing the keys.
+
+Verify the filter is live:
+
+```sh
+git config --local --get-regexp '^filter\.'
+git status --short   # a version bump must not dirty settings.json
+```
+
 Consequences worth knowing:
 
 - `git checkout -- settings.json` and `git stash` hand back the committed
