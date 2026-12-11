@@ -1,8 +1,8 @@
+.DS_Store
 bin
 install
 npm
 sessions
 auth.json
 models-store.json
-.Ds_Store
 trust.json
