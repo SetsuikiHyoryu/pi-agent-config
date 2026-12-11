@@ -3,54 +3,51 @@
 ## Settings versioning
 
 `settings.json` mixes declarative config with runtime bookkeeping that Pi
-rewrites on every upgrade:
+writes on its own:
 
 - `lastChangelogVersion`
 - `extensionChangelogVersions`
+- `radiusIntroShown`
 
-Tracking the file as-is leaves a dirty working tree after each upgrade.
-A git clean filter strips those two keys before they reach the index,
-so only real configuration shows up in diffs. The filter is defined in
-`.git/config`, which git does not clone; recreate it on a new machine:
+Tracking the file as-is leaves a dirty working tree after an upgrade or
+after the first fullscreen start. A git clean filter strips those keys
+before they reach the index, so only real configuration shows up in
+diffs. `.gitattributes` binds that filter to `settings.json`, but the
+filter itself lives in `.git/config`, which git does not clone: register
+it once per clone.
 
 ```sh
-git config --local filter.piSettingsState.clean \
-  'jq "del(.lastChangelogVersion, .extensionChangelogVersions)"'
-git config --local filter.piSettingsState.smudge cat
-git config --local filter.piSettingsState.required true
+node scripts/setup-git-filter.mts
 ```
+
+The script holds the key list, finds `jq` on `PATH` and then in the
+platform install locations (WinGet package directory, Homebrew prefix,
+`/usr/local/bin`), writes `filter.piSettingsState.*`, and renormalizes
+the index. It needs no shell-specific quoting, so the same command works
+in PowerShell, Git Bash, and macOS or Linux shells. Node 22.18 or newer
+is required; `--dry-run` prints the `git config` commands instead of
+running them.
 
 `smudge cat` only passes content through, but it has to exist: with
 `required true`, checking out a branch fails with `smudge filter
 piSettingsState failed` when no smudge command is configured.
 
-`.gitattributes` binds that filter to `settings.json`. After defining or
-changing it, renormalize the index once:
-
-```sh
-git add --renormalize settings.json
-```
-
-### Windows
-
-Run the commands above in PowerShell or Git Bash, not `cmd.exe`:
-`cmd.exe` does not treat single quotes as quoting, so the filter value
-is stored mangled. The clean command also needs `jq` on `PATH`
-(`winget install jqlang.jq`); because of `required true`, a missing `jq`
-fails the commit instead of silently committing the keys.
-
 Verify the filter is live:
 
 ```sh
 git config --local --get-regexp '^filter\.'
-git status --short   # a version bump must not dirty settings.json
+# an upgrade or a new animation must leave it clean
+git status --short
 ```
 
 Consequences worth knowing:
 
 - `git checkout -- settings.json` and `git stash` hand back the committed
-  form, which lacks the two keys. Pi shows its changelog once more and
-  writes them back.
+  form, which lacks the stripped keys. Pi writes them back, and the
+  changelog shows once more.
 - `required true` makes a missing or failing `jq` fail the commit. The
   git default (`false`) only prints `error` lines and commits the
   unfiltered file, which would include the bookkeeping keys again.
+- When `jq` is not on `PATH`, the script stores an absolute path in the
+  clean command. Upgrading or moving that package invalidates the filter
+  until the script runs again.
