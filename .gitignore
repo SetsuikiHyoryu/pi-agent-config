@@ -4,5 +4,5 @@ npm
 sessions
 auth.json
 models-store.json
-.Ds_Store
+.DS_Store
 trust.json
