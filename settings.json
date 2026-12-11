@@ -10,7 +10,6 @@
     "write"
   ],
   "packages": [
-    "npm:pi-vim",
-    "npm:@narumitw/pi-plan-mode"
+    "npm:pi-vim"
   ]
 }
